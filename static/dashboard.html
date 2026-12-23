@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Agent Orchestrator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0 0 10px 0; font-size: 1rem; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.85rem; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+    }
+    .badge.ok { border-color: var(--ok); color: var(--ok); }
+    .badge.warn { border-color: var(--warn); color: var(--warn); }
+    .badge.err { border-color: var(--err); color: var(--err); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .full { margin-bottom: 16px; }
+    textarea, select, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 76px;
+      padding: 8px 10px;
+      resize: vertical;
+    }
+    select { padding: 6px 8px; }
+    button {
+      padding: 6px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    button.approve { background: #15803d; border-color: #15803d; color: #fff; }
+    button.correct { background: #b45309; border-color: #b45309; color: #fff; }
+    button.reject { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .card:last-child { margin-bottom: 0; }
+    .meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+      word-break: break-word;
+    }
+    .req-text {
+      font-weight: 600;
+      margin: 4px 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .question {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-left: 3px solid var(--warn);
+      background: rgba(245, 158, 11, 0.1);
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .events {
+      max-height: 280px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .event-line {
+      padding: 4px 0;
+      border-bottom: 1px dashed #243247;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .event-line:last-child { border-bottom: none; }
+    .empty { color: var(--muted); font-size: 0.85rem; margin: 0; }
+    .status-msg { font-size: 0.85rem; color: var(--muted); }
+    .mono { font-family: var(--mono); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Multi-Agent Orchestrator</h1>
+      <div class="subtitle">Local drafts only &middot; Human stays in control &middot; Bound to 127.0.0.1</div>
+    </div>
+    <div class="header-actions">
+      <span id="ws-status" class="badge warn">Connecting...</span>
+      <button id="refresh-btn" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>New Request</h2>
+      <form id="request-form">
+        <textarea id="request-input" placeholder="Enter a request in UZ, RU, or EN (Ctrl+Enter to submit)..."></textarea>
+        <div class="row">
+          <button id="submit-btn" class="primary" type="submit">Submit Request</button>
+          <span id="submit-status" class="status-msg"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Daily LLM Usage</h2>
+      <div id="usage-container"></div>
+    </section>
+  </div>
+
+  <section class="panel full">
+    <h2>Needs Human Review</h2>
+    <div id="pending-container"></div>
+  </section>
+
+  <section class="panel full">
+    <h2>Requests &amp; Saved Drafts</h2>
+    <div id="requests-container"></div>
+  </section>
+
+  <section class="panel full">
+    <h2>Live Event Stream</h2>
+    <div id="events-container" class="events"></div>
+  </section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const TASK_TYPES = [
+        "reply", "email", "post", "plan", "note",
+        "summarize", "translate", "research", "code", "schedule", "question", "other"
+      ];
+      const MAX_EVENTS = 200;
+
+      const wsStatusEl = document.getElementById("ws-status");
+      const refreshBtn = document.getElementById("refresh-btn");
+      const requestForm = document.getElementById("request-form");
+      const requestInput = document.getElementById("request-input");
+      const submitBtn = document.getElementById("submit-btn");
+      const submitStatusEl = document.getElementById("submit-status");
+      const usageContainer = document.getElementById("usage-container");
+      const pendingContainer = document.getElementById("pending-container");
+      const requestsContainer = document.getElementById("requests-container");
+      const eventsContainer = document.getElementById("events-container");
+
+      const seenEventIds = new Set();
+      let events = [];
+
+      function clearNode(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+      }
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function statusBadgeClass(status) {
+        if (status === "completed") return "badge ok";
+        if (status === "pending_human") return "badge warn";
+        if (status === "rejected" || status === "error") return "badge err";
+        return "badge";
+      }
+
+      async function apiJson(url, options) {
+        const response = await fetch(url, options);
+        let data = {};
+        try {
+          data = await response.json();
+        } catch (_err) {
+          data = {};
+        }
+        if (!response.ok) {
+          const detail = data && data.detail ? String(data.detail) : "HTTP " + response.status;
+          throw new Error(detail);
+        }
+        return data;
+      }
+
+      function renderUsage(rows) {
+        clearNode(usageContainer);
+        if (!rows || rows.length === 0) {
+          usageContainer.appendChild(el("p", "empty", "No API usage recorded yet."));
+          return;
+        }
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        ["Day", "Provider", "Requests", "Prompt", "Completion", "Total"].forEach(function (label) {
+          headRow.appendChild(el("th", "", label));
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        rows.forEach(function (row) {
+          const tr = document.createElement("tr");
+          tr.appendChild(el("td", "mono", row.day));
+          tr.appendChild(el("td", "", row.provider));
+          tr.appendChild(el("td", "mono", row.requests));
+          tr.appendChild(el("td", "mono", row.prompt_tokens));
+          tr.appendChild(el("td", "mono", row.completion_tokens));
+          tr.appendChild(el("td", "mono", row.total_tokens));
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        usageContainer.appendChild(table);
+      }
+
+      async function sendDecision(requestId, payload, controls) {
+        controls.forEach(function (c) { c.disabled = true; });
+        try {
+          await apiJson("/api/requests/" + encodeURIComponent(requestId) + "/decision", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          await refreshAll();
+        } catch (err) {
+          submitStatusEl.textContent = "Decision failed: " + err.message;
+          controls.forEach(function (c) { c.disabled = false; });
+        }
+      }
+
+      function renderPending(requests) {
+        clearNode(pendingContainer);
+        const pending = requests.filter(function (r) { return r.status === "pending_human"; });
+        if (pending.length === 0) {
+          pendingContainer.appendChild(el("p", "empty", "No requests waiting for human review."));
+          return;
+        }
+
+        pending.forEach(function (req) {
+          const card = el("div", "card");
+          const top = el("div", "row");
+          top.style.marginTop = "0";
+          top.appendChild(el("span", "badge warn", "pending_human"));
+          top.appendChild(el("span", "mono", req.request_id));
+          if (req.effective_task_type) {
+            top.appendChild(el("span", "badge", "task: " + req.effective_task_type));
+          }
+          if (req.decision && req.decision.side_effect) {
+            top.appendChild(el("span", "badge", "side_effect: " + req.decision.side_effect));
+          }
+          card.appendChild(top);
+          card.appendChild(el("div", "req-text", req.text));
+
+          const reasons = req.gate && Array.isArray(req.gate.reasons) ? req.gate.reasons : [];
+          if (reasons.length > 0) {
+            card.appendChild(el("div", "meta", "Gate reasons: " + reasons.join(", ")));
+          }
+          if (req.decision && req.decision.action) {
+            card.appendChild(el("div", "meta", "Router action: " + req.decision.action));
+          }
+          if (req.agent_question) {
+            card.appendChild(el("div", "question", req.agent_question));
+          }
+          if (Array.isArray(req.missing_details) && req.missing_details.length > 0) {
+            card.appendChild(el("div", "meta", "Missing details: " + req.missing_details.join(", ")));
+          }
+
+          const detailsInput = document.createElement("textarea");
+          detailsInput.placeholder = "Optional missing details or human note (never invented by agents)...";
+          detailsInput.style.marginTop = "8px";
+          card.appendChild(detailsInput);
+
+          const actions = el("div", "row");
+          const typeSelect = document.createElement("select");
+          TASK_TYPES.forEach(function (t) {
+            const opt = document.createElement("option");
+            opt.value = t;
+            opt.textContent = t;
+            if (t === req.effective_task_type) opt.selected = true;
+            typeSelect.appendChild(opt);
+          });
+
+          const approveBtn = el("button", "approve", "Approve (save draft)");
+          approveBtn.type = "button";
+          const correctBtn = el("button", "correct", "Correct type & run draft");
+          correctBtn.type = "button";
+          const rejectBtn = el("button", "reject", "Reject");
+          rejectBtn.type = "button";
+          const controls = [approveBtn, correctBtn, rejectBtn, typeSelect, detailsInput];
+
+          approveBtn.addEventListener("click", function () {
+            sendDecision(req.request_id, {
+              action: "approve",
+              provided_details: detailsInput.value || null
+            }, controls);
+          });
+          correctBtn.addEventListener("click", function () {
+            sendDecision(req.request_id, {
+              action: "correct",
+              corrected_task_type: typeSelect.value,
+              provided_details: detailsInput.value || null
+            }, controls);
+          });
+          rejectBtn.addEventListener("click", function () {
+            sendDecision(req.request_id, {
+              action: "reject",
+              note: detailsInput.value || null
+            }, controls);
+          });
+
+          actions.appendChild(approveBtn);
+          actions.appendChild(typeSelect);
+          actions.appendChild(correctBtn);
+          actions.appendChild(rejectBtn);
+          card.appendChild(actions);
+
+          pendingContainer.appendChild(card);
+        });
+      }
+
+      function renderRequests(requests) {
+        clearNode(requestsContainer);
+        if (!requests || requests.length === 0) {
+          requestsContainer.appendChild(el("p", "empty", "No requests submitted yet."));
+          return;
+        }
+        requests.forEach(function (req) {
+          const card = el("div", "card");
+          const top = el("div", "row");
+          top.style.marginTop = "0";
+          top.appendChild(el("span", statusBadgeClass(req.status), req.status));
+          top.appendChild(el("span", "mono", req.request_id));
+          if (req.effective_task_type) {
+            top.appendChild(el("span", "badge", req.effective_task_type));
+          }
+          if (req.provider) {
+            top.appendChild(el("span", "meta", req.provider + (req.model ? " / " + req.model : "")));
+          }
+          card.appendChild(top);
+          card.appendChild(el("div", "req-text", req.text));
+
+          if (req.vault_path) {
+            card.appendChild(el("div", "meta mono", "Draft saved: " + req.vault_path));
+          }
+          if (req.last_human_decision) {
+            const hd = req.last_human_decision;
+            const summary = "Human decision: " + hd.action +
+              (hd.corrected_task_type ? " -> " + hd.corrected_task_type : "") +
+              (hd.note ? " (" + hd.note + ")" : "");
+            card.appendChild(el("div", "meta", summary));
+          }
+          if (req.error) {
+            card.appendChild(el("div", "meta", "Error: " + req.error));
+          }
+          requestsContainer.appendChild(card);
+        });
+      }
+
+      function renderEvents() {
+        clearNode(eventsContainer);
+        if (events.length === 0) {
+          eventsContainer.appendChild(el("p", "empty", "No events yet."));
+          return;
+        }
+        const recent = events.slice(-MAX_EVENTS).reverse();
+        recent.forEach(function (evt) {
+          const line = el("div", "event-line");
+          const header = "[" + evt.created_at + "] #" + evt.id + " " +
+            evt.request_id + " " + evt.event_type + " ";
+          line.textContent = header + JSON.stringify(evt.payload);
+          eventsContainer.appendChild(line);
+        });
+      }
+
+      function pushEvent(evt) {
+        if (!evt || seenEventIds.has(evt.id)) return;
+        seenEventIds.add(evt.id);
+        events.push(evt);
+        if (events.length > MAX_EVENTS) {
+          events = events.slice(-MAX_EVENTS);
+        }
+        renderEvents();
+      }
+
+      async function refreshAll() {
+        try {
+          const [reqData, evtData, usageData] = await Promise.all([
+            apiJson("/api/requests"),
+            apiJson("/api/events?limit=" + MAX_EVENTS),
+            apiJson("/api/usage")
+          ]);
+          const requests = reqData.requests || [];
+          renderPending(requests);
+          renderRequests(requests);
+          renderUsage(usageData.usage || []);
+          (evtData.events || []).forEach(pushEvent);
+        } catch (err) {
+          submitStatusEl.textContent = "Refresh failed: " + err.message;
+        }
+      }
+
+      requestForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const text = requestInput.value.trim();
+        if (!text) return;
+        submitBtn.disabled = true;
+        submitStatusEl.textContent = "Submitting...";
+        try {
+          await apiJson("/api/requests", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: text })
+          });
+          requestInput.value = "";
+          submitStatusEl.textContent = "Submitted.";
+          await refreshAll();
+        } catch (err) {
+          submitStatusEl.textContent = "Error: " + err.message;
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      requestInput.addEventListener("keydown", function (event) {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          requestForm.requestSubmit();
+        }
+      });
+
+      refreshBtn.addEventListener("click", refreshAll);
+
+      function connectWebSocket() {
+        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const ws = new WebSocket(proto + "//" + window.location.host + "/ws");
+        ws.addEventListener("open", function () {
+          wsStatusEl.textContent = "Live";
+          wsStatusEl.className = "badge ok";
+        });
+        ws.addEventListener("message", function (message) {
+          try {
+            const parsed = JSON.parse(message.data);
+            if (parsed && parsed.type === "event" && parsed.event) {
+              pushEvent(parsed.event);
+              refreshAll();
+            }
+          } catch (_err) {
+            // Ignore malformed socket frames.
+          }
+        });
+        ws.addEventListener("close", function () {
+          wsStatusEl.textContent = "Reconnecting...";
+          wsStatusEl.className = "badge warn";
+          window.setTimeout(connectWebSocket, 1500);
+        });
+        ws.addEventListener("error", function () {
+          ws.close();
+        });
+      }
+
+      refreshAll();
+      connectWebSocket();
+    })();
+  </script>
+</body>
+</html>
