@@ -19,6 +19,7 @@ def _sample_decision_json(side_effect: str = "none") -> str:
             "urgency": "low",
             "action": "draft a follow-up email",
             "side_effect": side_effect,
+            "missing_input": False,
             "confidence": {"task_type": 0.94, "urgency": 0.88, "action": 0.91},
         }
     )

@@ -14,6 +14,7 @@ def _make_decision(
     urgency: str = "low",
     action: str = "save note",
     side_effect: str = "none",
+    missing_input: bool = False,
     task_conf: float = 0.95,
     urgency_conf: float = 0.90,
     action_conf: float = 0.85,
@@ -23,6 +24,7 @@ def _make_decision(
         urgency=urgency,  # type: ignore[arg-type]
         action=action,
         side_effect=side_effect,  # type: ignore[arg-type]
+        missing_input=missing_input,
         confidence=ConfidenceScores(
             task_type=task_conf,
             urgency=urgency_conf,
@@ -59,6 +61,18 @@ def test_escalates_on_non_none_side_effect(side_effect: str) -> None:
     result = evaluate_gate(decision, 0.80)
     assert result.action == "escalate"
     assert f"side_effect:{side_effect}" in result.reasons
+
+
+def test_escalates_when_missing_input_is_true() -> None:
+    decision = _make_decision(
+        task_type="translate",
+        action="translate paragraph to English",
+        side_effect="none",
+        missing_input=True,
+    )
+    result = evaluate_gate(decision, 0.80)
+    assert result.action == "escalate"
+    assert "missing_input" in result.reasons
 
 
 def test_escalates_on_other_task_type() -> None:

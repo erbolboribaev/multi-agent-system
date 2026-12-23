@@ -24,6 +24,9 @@ with exactly these keys:
   - "send": sending an email, message, or reply to someone outside the machine
   - "publish": publishing or posting content publicly
   - "delete": deleting, erasing, or permanently overwriting data
+- "missing_input": boolean:
+  - true: the request refers to specific content that is not provided (e.g., "this paragraph", "this file", "that email", "указанный текст", "bu matn")
+  - false: the request is self-contained and has all needed input
 - "confidence": object with floats between 0.0 and 1.0 for:
   - "task_type"
   - "urgency"

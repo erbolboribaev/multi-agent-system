@@ -11,11 +11,12 @@ def evaluate_gate(decision: Decision | None, threshold: float) -> GateResult:
     Escalates when:
     - ``decision`` is ``None`` (missing or invalid decision),
     - ``decision.side_effect`` is not ``"none"``,
+    - ``decision.missing_input`` is ``True``,
     - ``decision.task_type`` is ``"other"``, or
     - any confidence score is below ``threshold``.
 
-    Email and post drafts with ``side_effect == "none"`` execute automatically.
-    No keyword matching is performed on ``decision.action``.
+    Email and post drafts with ``side_effect == "none"`` and ``missing_input == False``
+    execute automatically. No keyword matching is performed on ``decision.action``.
     """
     if decision is None:
         return GateResult(action="escalate", reasons=["invalid_decision"])
@@ -24,6 +25,9 @@ def evaluate_gate(decision: Decision | None, threshold: float) -> GateResult:
 
     if decision.side_effect != "none":
         reasons.append(f"side_effect:{decision.side_effect}")
+
+    if decision.missing_input:
+        reasons.append("missing_input")
 
     if decision.task_type == "other":
         reasons.append("task_type:other")

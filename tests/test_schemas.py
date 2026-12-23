@@ -32,6 +32,7 @@ def test_decision_accepts_all_spec_task_types(task_type: str) -> None:
             "urgency": "medium",
             "action": "  handle request  ",
             "side_effect": "none",
+            "missing_input": False,
             "confidence": {"task_type": 0.9, "urgency": 0.85, "action": 0.8},
         }
     )
@@ -47,10 +48,39 @@ def test_decision_accepts_all_side_effects(side_effect: str) -> None:
             "urgency": "low",
             "action": "process email",
             "side_effect": side_effect,
+            "missing_input": False,
             "confidence": {"task_type": 0.95, "urgency": 0.9, "action": 0.9},
         }
     )
     assert decision.side_effect == side_effect
+
+
+@pytest.mark.parametrize("missing_input", [False, True])
+def test_decision_accepts_missing_input_bool(missing_input: bool) -> None:
+    decision = Decision.model_validate(
+        {
+            "task_type": "translate",
+            "urgency": "low",
+            "action": "translate paragraph",
+            "side_effect": "none",
+            "missing_input": missing_input,
+            "confidence": {"task_type": 0.95, "urgency": 0.9, "action": 0.9},
+        }
+    )
+    assert decision.missing_input is missing_input
+
+
+def test_decision_rejects_missing_missing_input_field() -> None:
+    with pytest.raises(ValidationError):
+        Decision.model_validate(
+            {
+                "task_type": "translate",
+                "urgency": "low",
+                "action": "translate paragraph",
+                "side_effect": "none",
+                "confidence": {"task_type": 0.95, "urgency": 0.9, "action": 0.9},
+            }
+        )
 
 
 def test_decision_rejects_invalid_side_effect() -> None:
@@ -61,6 +91,7 @@ def test_decision_rejects_invalid_side_effect() -> None:
                 "urgency": "low",
                 "action": "send email",
                 "side_effect": "external",
+                "missing_input": False,
                 "confidence": {"task_type": 0.9, "urgency": 0.9, "action": 0.9},
             }
         )
@@ -73,6 +104,7 @@ def test_decision_rejects_missing_side_effect() -> None:
                 "task_type": "note",
                 "urgency": "low",
                 "action": "save note",
+                "missing_input": False,
                 "confidence": {"task_type": 0.9, "urgency": 0.9, "action": 0.9},
             }
         )
@@ -87,6 +119,7 @@ def test_decision_rejects_out_of_range_confidence(bad_score: float) -> None:
                 "urgency": "high",
                 "action": "create plan",
                 "side_effect": "none",
+                "missing_input": False,
                 "confidence": {"task_type": bad_score, "urgency": 0.9, "action": 0.9},
             }
         )
@@ -100,6 +133,7 @@ def test_decision_rejects_blank_action_and_extra_fields() -> None:
                 "urgency": "low",
                 "action": "   ",
                 "side_effect": "none",
+                "missing_input": False,
                 "confidence": {"task_type": 0.9, "urgency": 0.9, "action": 0.9},
             }
         )
@@ -110,6 +144,7 @@ def test_decision_rejects_blank_action_and_extra_fields() -> None:
                 "urgency": "low",
                 "action": "take note",
                 "side_effect": "none",
+                "missing_input": False,
                 "confidence": {"task_type": 0.9, "urgency": 0.9, "action": 0.9},
                 "unexpected": True,
             }

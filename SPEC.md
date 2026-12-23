@@ -36,14 +36,15 @@ GEMINI_MODEL=gemini-3.5-flash-lite, VAULT_PATH, CONFIDENCE_THRESHOLD=0.80
 - urgency: low | medium | high
 - action: short string
 - side_effect: none | send | publish | delete
+- missing_input: boolean (true when the request refers to content that is not provided)
 - confidence: object with a 0..1 score for each of task_type, urgency, action
 
 Invalid JSON: retry once, then escalate to the human.
 
 ## Gate
-Escalate if any confidence < CONFIDENCE_THRESHOLD, task_type is `other`, or `side_effect`
-is not `none`. Otherwise execute. Email and post drafts with `side_effect` set to `none`
-execute automatically.
+Escalate if any confidence < CONFIDENCE_THRESHOLD, task_type is `other`, `side_effect`
+is not `none`, or `missing_input` is `true`. Otherwise execute. Email and post drafts
+with `side_effect` set to `none` and `missing_input` set to `false` execute automatically.
 The human can approve, correct the task_type, or reject. Store every such decision.
 
 ## LLM client rules

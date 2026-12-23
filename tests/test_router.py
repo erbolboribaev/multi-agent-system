@@ -17,6 +17,7 @@ def _decision_json(**overrides: object) -> str:
         "urgency": "low",
         "action": "save meeting notes",
         "side_effect": "none",
+        "missing_input": False,
         "confidence": {"task_type": 0.95, "urgency": 0.90, "action": 0.92},
     }
     payload.update(overrides)
@@ -45,6 +46,16 @@ def test_route_multilingual_valid_decisions(
     assert result.decision.side_effect == side_effect
     assert result.gate.action == expected_gate
     assert fake.calls[0].json_mode is True
+
+
+def test_route_escalates_when_missing_input_is_true() -> None:
+    fake = FakeLLMClient([_decision_json(task_type="translate", missing_input=True)])
+    result = route_request("Переведи этот абзац на английский язык", fake, threshold=0.80)
+    assert result.attempts == 1
+    assert result.decision is not None
+    assert result.decision.missing_input is True
+    assert result.gate.action == "escalate"
+    assert result.gate.reasons == ["missing_input"]
 
 
 def test_route_strips_markdown_code_fences() -> None:

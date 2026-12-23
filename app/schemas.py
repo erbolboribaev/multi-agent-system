@@ -45,6 +45,7 @@ class Decision(BaseModel):
     urgency: Urgency
     action: str = Field(min_length=1, max_length=200)
     side_effect: SideEffect
+    missing_input: bool
     confidence: ConfidenceScores
 
     @field_validator("action")
