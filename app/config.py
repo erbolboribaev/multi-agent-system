@@ -28,8 +28,13 @@ class Settings(BaseSettings):
     vault_path: Path | None = None
     confidence_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
     llm_db_path: Path = Path("data/llm_state.db")
+    events_db_path: Path = Path("data/events.db")
     llm_timeout_seconds: float = Field(default=30.0, gt=0.0)
     max_retry_after_seconds: float = Field(default=10.0, ge=0.0)
+
+    def resolved_vault_path(self) -> Path:
+        """Return the configured vault directory, defaulting to ``./vault``."""
+        return self.vault_path if self.vault_path is not None else Path("vault")
 
     @field_validator("vault_path", mode="before")
     @classmethod

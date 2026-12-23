@@ -163,7 +163,9 @@ def test_settings_defaults_and_secret_masking() -> None:
     assert settings.confidence_threshold == 0.80
     assert settings.max_retry_after_seconds == 10.0
     assert str(settings.llm_db_path).replace("\\", "/") == "data/llm_state.db"
+    assert str(settings.events_db_path).replace("\\", "/") == "data/events.db"
     assert settings.vault_path is None
+    assert str(settings.resolved_vault_path()).replace("\\", "/") == "vault"
     assert settings.get_api_key("groq") == "super-secret-groq"
     assert settings.get_api_key("gemini") is None
     assert "super-secret-groq" not in repr(settings)

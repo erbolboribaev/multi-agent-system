@@ -25,8 +25,11 @@ with exactly these keys:
   - "publish": publishing or posting content publicly
   - "delete": deleting, erasing, or permanently overwriting data
 - "missing_input": boolean:
-  - true: the request refers to specific content that is not provided (e.g., "this paragraph", "this file", "that email", "указанный текст", "bu matn")
-  - false: the request is self-contained and has all needed input
+  - true: the request lacks essential facts or content needed to fulfill it without inventing details. This includes:
+    - references to omitted content (e.g., "this paragraph", "this file", "that email", "указанный текст", "bu matn")
+    - requests about a specific event, meeting, call, conversation, message, or topic when no facts, notes, or bullet points are provided (e.g., "write a note about today's meeting", "summarize our call", "напиши заметку о сегодняшней встрече", "bugungi uchrashuv haqida qayd yoz", "reply to Alex's email" with no email content)
+  - false: the request is self-contained and provides all facts or details needed to produce a draft without inventing information (e.g., "plan a 5-day Python study schedule for a beginner", "draft a post announcing our open-source CLI tool v0.1 with caching and fallback")
+  When in doubt whether key facts are missing, set "missing_input" to true.
 - "confidence": object with floats between 0.0 and 1.0 for:
   - "task_type"
   - "urgency"
