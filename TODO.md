@@ -32,3 +32,6 @@
 - Work on the current stage only; show a short plan and wait for approval before coding.
 - Add tests with each module and run them (tests must use fake/mocked LLM clients, never real APIs).
 - Commit after each working step.
+
+## Later
+- Polish the 3D agent graph (visual design, animations, labels).
