@@ -385,6 +385,31 @@ def _round_opt(value: float | None, digits: int = 2) -> float | None:
     return round(value, digits) if value is not None else None
 
 
+def select_records_for_tasks(
+    records: dict[str, EvalRecord],
+    tasks: Sequence[EvalTask],
+) -> list[EvalRecord]:
+    """Return records matching ``tasks``, overlaid with current ``reviewed`` and ``expected`` labels."""
+    selected: list[EvalRecord] = []
+    for task in tasks:
+        rec = records.get(task.id)
+        if rec is None:
+            continue
+        selected.append(
+            rec.model_copy(
+                update={
+                    "reviewed": task.reviewed,
+                    "expected": EvalLabels(
+                        task_type=task.task_type,
+                        side_effect=task.side_effect,
+                        missing_input=task.missing_input,
+                    ),
+                }
+            )
+        )
+    return selected
+
+
 def _fmt_pct(value: float | None) -> str:
     return f"{value * 100:.1f}%" if value is not None else "-"
 
@@ -741,11 +766,10 @@ def main(
     base_settings = settings or load_settings()
     single_settings, target_model = build_single_provider_settings(base_settings, args.provider)
     tasks = load_tasks(args.tasks, reviewed_only=args.reviewed_only)
-    task_ids = {t.id for t in tasks}
 
     if args.report_only:
         all_records = load_results(args.results)
-        selected = [rec for rec in all_records.values() if rec.id in task_ids]
+        selected = select_records_for_tasks(all_records, tasks)
         report = compute_report(
             selected,
             dataset_total=len(tasks),
@@ -816,7 +840,7 @@ def main(
         if owns_client and isinstance(client, MultiProviderLLMClient):
             client.close()
 
-    selected = [rec for rec in records.values() if rec.id in task_ids]
+    selected = select_records_for_tasks(records, tasks)
     report = compute_report(
         selected,
         dataset_total=len(tasks),

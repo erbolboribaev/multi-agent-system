@@ -549,3 +549,76 @@ def test_cli_dry_run_and_report_only_and_reviewed_only(
     assert "Provider: groq" in report_out
     assert "Model:    openai/gpt-oss-20b" in report_out
     assert "1/3 scored" in report_out
+
+
+def test_report_only_uses_current_tasks_reviewed_and_expected_labels(
+    tmp_path: Path,
+    tmp_settings: Settings,
+) -> None:
+    tasks_path = tmp_path / "tasks.jsonl"
+    results_path = tmp_path / "results.jsonl"
+    report_path = tmp_path / "report.json"
+
+    initial_task = EvalTask(
+        id="en-1",
+        lang="en",
+        text="Draft a study schedule for next week",
+        task_type="note",
+        side_effect="none",
+        missing_input=False,
+        reviewed=False,
+    )
+    tasks_path.write_text(json.dumps(initial_task.model_dump()) + "\n", encoding="utf-8")
+
+    fake = FakeLLMClient(
+        [
+            LLMResponse(
+                text=_decision_json("plan", "none", False),
+                provider="groq",
+                model="openai/gpt-oss-20b",
+            )
+        ]
+    )
+    code = main(
+        [
+            "--tasks",
+            str(tasks_path),
+            "--results",
+            str(results_path),
+            "--min-interval-seconds",
+            "0",
+            "--report-json",
+            str(report_path),
+        ],
+        llm=fake,
+        settings=tmp_settings,
+    )
+    assert code == 0
+    assert len(fake.calls) == 1
+    initial_report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert initial_report["reviewed_count"] == 0
+    assert initial_report["unreviewed_count"] == 1
+    assert initial_report["exact_match_accuracy"] == pytest.approx(0.0)
+
+    relabeled_task = initial_task.model_copy(update={"task_type": "plan", "reviewed": True})
+    tasks_path.write_text(json.dumps(relabeled_task.model_dump()) + "\n", encoding="utf-8")
+
+    code = main(
+        [
+            "--tasks",
+            str(tasks_path),
+            "--results",
+            str(results_path),
+            "--report-only",
+            "--report-json",
+            str(report_path),
+        ],
+        settings=tmp_settings,
+    )
+    assert code == 0
+    assert len(fake.calls) == 1
+    updated_report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert updated_report["reviewed_count"] == 1
+    assert updated_report["unreviewed_count"] == 0
+    assert updated_report["exact_match_accuracy"] == pytest.approx(1.0)
+    assert updated_report["labels"]["task_type"]["accuracy"] == pytest.approx(1.0)
