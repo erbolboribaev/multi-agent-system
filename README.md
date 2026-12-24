@@ -1,5 +1,7 @@
 # Multi-Agent Orchestrator
 
+![tests](https://github.com/erbolboribaev/multi-agent-system/actions/workflows/tests.yml/badge.svg)
+
 A local personal orchestrator for Uzbek, Russian, and English requests. It classifies each request with an LLM into a structured `Decision`, decides via a deterministic gate whether to run automatically or escalate to a human, executes draft-only agents for supported tasks, saves Markdown drafts to an Obsidian vault, and streams every step live to a local web dashboard.
 
 > Principle: the model decides, the code acts, the human stays in control.
