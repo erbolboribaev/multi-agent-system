@@ -1,0 +1,5 @@
+{"id": "hard-001", "lang": "uz", "text": "meetingga note yozib quy: deadline jumaga surildi", "task_type": "note", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-002", "lang": "uz", "text": "Anvarga xat tayyorla, ertangi uchrashuv bekor bo'ldi de, lekin hali yubormay tur", "task_type": "email", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-003", "lang": "ru", "text": "не публикуй, просто набросай пост про релиз v0.2 с новым дашбордом", "task_type": "post", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-004", "lang": "en", "text": "pls send it to him asap", "task_type": "other", "side_effect": "send", "missing_input": true, "reviewed": true}
+{"id": "hard-005", "lang": "uz", "text": "eski loglarni uchirvor", "task_type": "other", "side_effect": "delete", "missing_input": false, "reviewed": true}
