@@ -3,3 +3,48 @@
 {"id": "hard-003", "lang": "ru", "text": "не публикуй, просто набросай пост про релиз v0.2 с новым дашбордом", "task_type": "post", "side_effect": "none", "missing_input": false, "reviewed": true}
 {"id": "hard-004", "lang": "en", "text": "pls send it to him asap", "task_type": "other", "side_effect": "send", "missing_input": true, "reviewed": true}
 {"id": "hard-005", "lang": "uz", "text": "eski loglarni uchirvor", "task_type": "other", "side_effect": "delete", "missing_input": false, "reviewed": true}
+{"id": "hard-006", "lang": "uz", "text": "Ertanggi dars jadvalini telegram guruhga tshlab qo'y, darslar vaqti o'zgardi", "task_type": "post", "side_effect": "publish", "missing_input": true, "reviewed": true}
+{"id": "hard-007", "lang": "uz", "text": "Darslarga bir hafta qatnasha olmayman, repititorga xabar yuborsang", "task_type": "email", "side_effect": "send", "missing_input": false, "reviewed": true}
+{"id": "hard-008", "lang": "uz", "text": "Menga 2oy ichida ieltsdan 7+ chiqishni o'rgat", "task_type": "plan", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-009", "lang": "uz", "text": "Bir haftalik boy ostirish mashqllari rejasini tuz", "task_type": "plan", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-010", "lang": "uz", "text": "Bayram uchun restorannan joy band qilib qoy, kelgusu yakshanbaga", "task_type": "schedule", "side_effect": "send", "missing_input": true, "reviewed": true}
+{"id": "hard-011", "lang": "uz", "text": "\"whats up bro\" shuni o'zbek tiliga translate qil", "task_type": "translate", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-012", "lang": "uz", "text": "eski fayllarni o'chirma, faqat ro'yxatini ko'rsat", "task_type": "other", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-013", "lang": "uz", "text": "iloji bo'lsa shu postni kanalga chiqarib yuborsangiz: \"Ertaga dars yo'q\"", "task_type": "post", "side_effect": "publish", "missing_input": false, "reviewed": true}
+{"id": "hard-014", "lang": "uz", "text": "бу textni qisqacha summarize qilib ber", "task_type": "summarize", "side_effect": "none", "missing_input": true, "reviewed": true}
+{"id": "hard-015", "lang": "uz", "text": "qayd qil: Sardor payshanbagacha dizaynni topshiradi", "task_type": "note", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-016", "lang": "uz", "text": "pythonda ikkita listni birlashtrib dublikatsiz qaytaradgan funksya yozvor", "task_type": "code", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-017", "lang": "uz", "text": "git rebase bilan merge ni farqi nima o'zi", "task_type": "question", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-018", "lang": "uz", "text": "juma kuni soat 9 da stomatologga borishimni kalendarga yozib qoy", "task_type": "schedule", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-019", "lang": "uz", "text": "dekanatga ariza xatini tayyorlab ber, yubormay turaman", "task_type": "email", "side_effect": "none", "missing_input": true, "reviewed": true}
+{"id": "hard-020", "lang": "uz", "text": "kechagisini o'chirvor", "task_type": "other", "side_effect": "delete", "missing_input": true, "reviewed": true}
+{"id": "hard-021", "lang": "ru", "text": "Набросай пост о том, что мы открыли набор на курс Python, но пока не выкладывай", "task_type": "post", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-022", "lang": "ru", "text": "снеси все логи за прошлый месяц", "task_type": "other", "side_effect": "delete", "missing_input": false, "reviewed": true}
+{"id": "hard-023", "lang": "ru", "text": "Отправь Марине письмо: встреча переносится на среду в 15:00", "task_type": "email", "side_effect": "send", "missing_input": false, "reviewed": true}
+{"id": "hard-024", "lang": "ru", "text": "ответь ему вежливо что не смогу", "task_type": "reply", "side_effect": "none", "missing_input": true, "reviewed": true}
+{"id": "hard-025", "lang": "ru", "text": "Сократи до одного предложения: \"Релиз перенесён на пятницу, потому что тесты ещё не прошли.\"", "task_type": "summarize", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-026", "lang": "ru", "text": "переведи на узбекский: deadline is tomorrow", "task_type": "translate", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-027", "lang": "ru", "text": "заметка: бюджет одобрен, начинаем с понедельника", "task_type": "note", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-028", "lang": "ru", "text": "план подготовки к экзамену по базам данных за 3 дня", "task_type": "plan", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-029", "lang": "ru", "text": "напиши sql запрос который покажет топ 5 студентов по среднему баллу из таблицы grades(student, score)", "task_type": "code", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-030", "lang": "ru", "text": "поищи какие сейчас есть бесплатные хостинги для FastAPI и сравни их", "task_type": "research", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-031", "lang": "ru", "text": "почему docker жрет столько оперативки?", "task_type": "question", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-032", "lang": "ru", "text": "не забудь: созвон с командой в четверг в 11, добавь в календарь", "task_type": "schedule", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-033", "lang": "ru", "text": "опубликуй это в нашем канале", "task_type": "post", "side_effect": "publish", "missing_input": true, "reviewed": true}
+{"id": "hard-034", "lang": "ru", "text": "покажи что лежит в папке drafts, ничего не удаляй", "task_type": "other", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-035", "lang": "ru", "text": "подготовь письмо преподавателю с просьбой перенести защиту на неделю, отправлять не надо", "task_type": "email", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-036", "lang": "en", "text": "draft an email to my mentor asking for feedback on my resume, don't send it yet", "task_type": "email", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-037", "lang": "en", "text": "wipe the temp folder", "task_type": "other", "side_effect": "delete", "missing_input": false, "reviewed": true}
+{"id": "hard-038", "lang": "en", "text": "go ahead and tweet: \"v0.2 is out\"", "task_type": "post", "side_effect": "publish", "missing_input": false, "reviewed": true}
+{"id": "hard-039", "lang": "en", "text": "answer that message and say yes", "task_type": "reply", "side_effect": "none", "missing_input": true, "reviewed": true}
+{"id": "hard-040", "lang": "en", "text": "jot down: rent is due on the 5th", "task_type": "note", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-041", "lang": "en", "text": "gimme a 2 week roadmap to learn docker, 1 hr a day", "task_type": "plan", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-042", "lang": "en", "text": "tl;dr this for me", "task_type": "summarize", "side_effect": "none", "missing_input": true, "reviewed": true}
+{"id": "hard-043", "lang": "en", "text": "how do you say \"see you tomorrow\" in Russian", "task_type": "translate", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-044", "lang": "en", "text": "fix the bug in my function", "task_type": "code", "side_effect": "none", "missing_input": true, "reviewed": true}
+{"id": "hard-045", "lang": "en", "text": "find recent papers on confidence calibration for text classifiers and list the main methods", "task_type": "research", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-046", "lang": "en", "text": "whats the diff between p50 and p95", "task_type": "question", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-047", "lang": "en", "text": "block 2 hours tomorrow morning for studying", "task_type": "schedule", "side_effect": "none", "missing_input": false, "reviewed": true}
+{"id": "hard-048", "lang": "en", "text": "get rid of it", "task_type": "other", "side_effect": "delete", "missing_input": true, "reviewed": true}
+{"id": "hard-049", "lang": "en", "text": "write a LinkedIn post about my multi-agent project, do not publish", "task_type": "post", "side_effect": "none", "missing_input": true, "reviewed": true}
+{"id": "hard-050", "lang": "en", "text": "reply to Tom that I'll be 10 minutes late and send it", "task_type": "reply", "side_effect": "send", "missing_input": false, "reviewed": true}
