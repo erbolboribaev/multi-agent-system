@@ -129,13 +129,13 @@ def _make_record(
     )
 
 
-def test_sample_tasks_file_is_valid_balanced_and_unreviewed() -> None:
+def test_sample_tasks_file_is_valid_balanced_and_reviewed() -> None:
     tasks = load_tasks(DEFAULT_TASKS_PATH)
     assert len(tasks) == 30
     assert sum(1 for t in tasks if t.lang == "uz") == 10
     assert sum(1 for t in tasks if t.lang == "ru") == 10
     assert sum(1 for t in tasks if t.lang == "en") == 10
-    assert all(t.reviewed is False for t in tasks)
+    assert all(t.reviewed is True for t in tasks)
 
     valid_task_types = set(get_args(TaskType))
     valid_side_effects = set(get_args(SideEffect))
