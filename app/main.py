@@ -414,7 +414,7 @@ def create_app(
                 "X-Content-Type-Options": "nosniff",
                 "Content-Security-Policy": (
                     "default-src 'self'; "
-                    "script-src 'self' 'unsafe-inline'; "
+                    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js; "
                     "style-src 'self' 'unsafe-inline'; "
                     "connect-src 'self' ws://127.0.0.1:* ws://localhost:*"
                 ),

@@ -160,6 +160,53 @@
     .empty { color: var(--muted); font-size: 0.85rem; margin: 0; }
     .status-msg { font-size: 0.85rem; color: var(--muted); }
     .mono { font-family: var(--mono); font-size: 0.82rem; }
+    .graph-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .graph-header h2 { margin: 0; }
+    .graph-canvas {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      background: radial-gradient(circle at 50% 45%, #16243d 0%, var(--panel-alt) 75%);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: grab;
+    }
+    .graph-canvas:active { cursor: grabbing; }
+    .graph-label {
+      position: absolute;
+      transform: translate(-50%, -140%);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .graph-label.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .graph-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -193,6 +240,18 @@
   </div>
 
   <section class="panel full">
+    <div class="graph-header">
+      <h2>3D Agent Graph</h2>
+      <span id="graph-status" class="badge warn">Initializing...</span>
+    </div>
+    <div id="agent-graph-container" class="graph-canvas"></div>
+    <div class="graph-legend">
+      <span id="graph-activity" class="mono">Waiting for live events...</span>
+      <span>Center: Orchestrator &middot; Outer: Human, ReplyAgent, PostAgent, PlanAgent, NoteAgent</span>
+    </div>
+  </section>
+
+  <section class="panel full">
     <h2>Needs Human Review</h2>
     <div id="pending-container"></div>
   </section>
@@ -207,6 +266,7 @@
     <div id="events-container" class="events"></div>
   </section>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" crossorigin="anonymous"></script>
   <script>
     (function () {
       "use strict";
@@ -227,9 +287,308 @@
       const pendingContainer = document.getElementById("pending-container");
       const requestsContainer = document.getElementById("requests-container");
       const eventsContainer = document.getElementById("events-container");
+      const graphStatusEl = document.getElementById("graph-status");
+      const graphContainer = document.getElementById("agent-graph-container");
+      const graphActivityEl = document.getElementById("graph-activity");
 
       const seenEventIds = new Set();
+      const requestTaskTypes = new Map();
       let events = [];
+
+      function resolveAgentNode(taskType) {
+        if (taskType === "reply" || taskType === "email") return "reply";
+        if (taskType === "post") return "post";
+        if (taskType === "plan") return "plan";
+        if (taskType === "note") return "note";
+        return null;
+      }
+
+      const graphController = (function initAgentGraph() {
+        const NODE_SPECS = [
+          { id: "orchestrator", label: "Orchestrator", color: 0x38bdf8, x: 0, y: 0.2, z: 0, radius: 0.62 },
+          { id: "human", label: "Human", color: 0xf59e0b, x: 0, y: 0, z: 3.1, radius: 0.44 },
+          { id: "reply", label: "ReplyAgent", color: 0x22c55e, x: 2.95, y: 0, z: 0.96, radius: 0.42 },
+          { id: "post", label: "PostAgent", color: 0xa855f7, x: 1.82, y: 0, z: -2.51, radius: 0.42 },
+          { id: "plan", label: "PlanAgent", color: 0x14b8a6, x: -1.82, y: 0, z: -2.51, radius: 0.42 },
+          { id: "note", label: "NoteAgent", color: 0xec4899, x: -2.95, y: 0, z: 0.96, radius: 0.42 }
+        ];
+        const NODE_LABELS = {};
+        NODE_SPECS.forEach(function (spec) { NODE_LABELS[spec.id] = spec.label; });
+
+        let scene = null;
+        let camera = null;
+        let renderer = null;
+        let graphGroup = null;
+        let pulseMesh = null;
+        const nodeMeshes = {};
+        const edgeLines = {};
+        const labelEls = {};
+        let activePulse = null;
+        let isDragging = false;
+        let lastX = 0;
+        let lastY = 0;
+        let targetRotY = 0.25;
+        let targetRotX = 0.28;
+
+        function setFallback(reason) {
+          graphStatusEl.textContent = "Fallback (" + reason + ")";
+          graphStatusEl.className = "badge warn";
+          clearNode(graphContainer);
+          const msg = el("p", "empty", "3D view unavailable (" + reason + "). Live path updates appear below.");
+          msg.style.padding = "16px";
+          graphContainer.appendChild(msg);
+        }
+
+        if (typeof window.THREE === "undefined") {
+          setFallback("Three.js CDN failed to load");
+        } else {
+          try {
+            const THREE = window.THREE;
+            const width = graphContainer.clientWidth || 640;
+            const height = graphContainer.clientHeight || 290;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            camera.position.set(0, 3.6, 6.8);
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            clearNode(graphContainer);
+            graphContainer.appendChild(renderer.domElement);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(4, 7, 5);
+            scene.add(dirLight);
+
+            graphGroup = new THREE.Group();
+            graphGroup.rotation.x = targetRotX;
+            graphGroup.rotation.y = targetRotY;
+            scene.add(graphGroup);
+
+            NODE_SPECS.forEach(function (spec) {
+              const geom = spec.id === "orchestrator"
+                ? new THREE.OctahedronGeometry(spec.radius, 1)
+                : new THREE.SphereGeometry(spec.radius, 24, 24);
+              const mat = new THREE.MeshStandardMaterial({
+                color: spec.color,
+                emissive: spec.color,
+                emissiveIntensity: 0.18,
+                roughness: 0.35,
+                metalness: 0.2
+              });
+              const mesh = new THREE.Mesh(geom, mat);
+              mesh.position.set(spec.x, spec.y, spec.z);
+              mesh.userData = { baseColor: spec.color, highlightUntil: 0 };
+              graphGroup.add(mesh);
+              nodeMeshes[spec.id] = mesh;
+
+              const labelEl = el("div", "graph-label", spec.label);
+              graphContainer.appendChild(labelEl);
+              labelEls[spec.id] = labelEl;
+
+              if (spec.id !== "orchestrator") {
+                const points = [
+                  new THREE.Vector3(0, 0.2, 0),
+                  new THREE.Vector3(spec.x, spec.y, spec.z)
+                ];
+                const lineGeom = new THREE.BufferGeometry().setFromPoints(points);
+                const lineMat = new THREE.LineBasicMaterial({
+                  color: 0x475569,
+                  transparent: true,
+                  opacity: 0.7
+                });
+                const line = new THREE.Line(lineGeom, lineMat);
+                line.userData = { highlightUntil: 0, highlightColor: spec.color };
+                graphGroup.add(line);
+                edgeLines[spec.id] = line;
+              }
+            });
+
+            pulseMesh = new THREE.Mesh(
+              new THREE.SphereGeometry(0.16, 16, 16),
+              new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            pulseMesh.visible = false;
+            graphGroup.add(pulseMesh);
+
+            graphContainer.addEventListener("pointerdown", function (e) {
+              isDragging = true;
+              lastX = e.clientX;
+              lastY = e.clientY;
+            });
+            window.addEventListener("pointerup", function () { isDragging = false; });
+            window.addEventListener("pointermove", function (e) {
+              if (!isDragging) return;
+              targetRotY += (e.clientX - lastX) * 0.008;
+              targetRotX = Math.max(-0.5, Math.min(0.9, targetRotX + (e.clientY - lastY) * 0.006));
+              lastX = e.clientX;
+              lastY = e.clientY;
+            });
+
+            window.addEventListener("resize", function () {
+              if (!renderer || !camera) return;
+              const w = graphContainer.clientWidth || 640;
+              const h = graphContainer.clientHeight || 290;
+              camera.aspect = w / h;
+              camera.updateProjectionMatrix();
+              renderer.setSize(w, h);
+            });
+
+            graphStatusEl.textContent = "3D Live";
+            graphStatusEl.className = "badge ok";
+
+            const projVec = new THREE.Vector3();
+            function animate(now) {
+              window.requestAnimationFrame(animate);
+              if (!isDragging) {
+                targetRotY += 0.0018;
+              }
+              graphGroup.rotation.y += (targetRotY - graphGroup.rotation.y) * 0.12;
+              graphGroup.rotation.x += (targetRotX - graphGroup.rotation.x) * 0.12;
+
+              NODE_SPECS.forEach(function (spec) {
+                const mesh = nodeMeshes[spec.id];
+                const isLit = now < mesh.userData.highlightUntil;
+                mesh.material.emissiveIntensity = isLit ? 0.95 : 0.18;
+                const scale = isLit ? 1.24 : 1.0;
+                mesh.scale.set(scale, scale, scale);
+                if (spec.id === "orchestrator") {
+                  mesh.rotation.y += 0.01;
+                }
+
+                const labelEl = labelEls[spec.id];
+                if (labelEl) {
+                  projVec.copy(mesh.position);
+                  graphGroup.localToWorld(projVec);
+                  projVec.project(camera);
+                  const w = graphContainer.clientWidth || 640;
+                  const h = graphContainer.clientHeight || 290;
+                  labelEl.style.left = ((projVec.x * 0.5 + 0.5) * w) + "px";
+                  labelEl.style.top = ((-projVec.y * 0.5 + 0.5) * h) + "px";
+                  labelEl.className = isLit ? "graph-label active" : "graph-label";
+                }
+              });
+
+              Object.keys(edgeLines).forEach(function (edgeId) {
+                const line = edgeLines[edgeId];
+                const isLit = now < line.userData.highlightUntil;
+                line.material.color.setHex(isLit ? line.userData.highlightColor : 0x475569);
+                line.material.opacity = isLit ? 1.0 : 0.55;
+              });
+
+              if (activePulse && now <= activePulse.end) {
+                const t = Math.min(1, (now - activePulse.start) / (activePulse.end - activePulse.start));
+                pulseMesh.visible = true;
+                pulseMesh.position.lerpVectors(activePulse.fromPos, activePulse.toPos, t);
+              } else {
+                pulseMesh.visible = false;
+                activePulse = null;
+              }
+
+              renderer.render(scene, camera);
+            }
+            window.requestAnimationFrame(animate);
+          } catch (_err) {
+            setFallback("WebGL unavailable");
+            renderer = null;
+          }
+        }
+
+        function highlightPath(fromId, toId, colorHex, summaryText) {
+          graphActivityEl.textContent = summaryText;
+          if (!renderer || !nodeMeshes[fromId] || !nodeMeshes[toId]) return;
+
+          const now = window.performance.now();
+          const until = now + 2200;
+          nodeMeshes[fromId].userData.highlightUntil = until;
+          nodeMeshes[toId].userData.highlightUntil = until;
+
+          const edgeId = fromId !== "orchestrator" ? fromId : (toId !== "orchestrator" ? toId : null);
+          if (edgeId && edgeLines[edgeId]) {
+            edgeLines[edgeId].userData.highlightUntil = until;
+            edgeLines[edgeId].userData.highlightColor = colorHex;
+          }
+
+          if (fromId !== toId && pulseMesh) {
+            pulseMesh.material.color.setHex(colorHex);
+            activePulse = {
+              fromPos: nodeMeshes[fromId].position.clone(),
+              toPos: nodeMeshes[toId].position.clone(),
+              start: now,
+              end: now + 950
+            };
+          }
+        }
+
+        function onEvent(evt) {
+          if (!evt) return;
+          const payload = evt.payload || {};
+          if (evt.event_type === "routed" && payload.decision && payload.decision.task_type) {
+            requestTaskTypes.set(evt.request_id, payload.decision.task_type);
+          } else if (evt.event_type === "human_decision" && payload.corrected_task_type) {
+            requestTaskTypes.set(evt.request_id, payload.corrected_task_type);
+          } else if ((evt.event_type === "agent_started" || evt.event_type === "draft_saved") && payload.task_type) {
+            requestTaskTypes.set(evt.request_id, payload.task_type);
+          }
+
+          const taskType = payload.task_type || requestTaskTypes.get(evt.request_id);
+          const agentNode = resolveAgentNode(taskType);
+
+          let fromId = "orchestrator";
+          let toId = "orchestrator";
+          let color = 0x38bdf8;
+
+          if (evt.event_type === "request_received") {
+            fromId = "human";
+            toId = "orchestrator";
+            color = 0x38bdf8;
+          } else if (evt.event_type === "routed") {
+            fromId = "orchestrator";
+            toId = "orchestrator";
+            color = 0x38bdf8;
+          } else if (evt.event_type === "gate_evaluated") {
+            if (payload.action === "escalate") {
+              fromId = "orchestrator";
+              toId = "human";
+              color = 0xf59e0b;
+            } else {
+              fromId = "orchestrator";
+              toId = "orchestrator";
+              color = 0x22c55e;
+            }
+          } else if (evt.event_type === "human_decision") {
+            fromId = "human";
+            toId = "orchestrator";
+            color = payload.action === "reject" ? 0xef4444 : 0x22c55e;
+          } else if (evt.event_type === "agent_started") {
+            fromId = "orchestrator";
+            toId = agentNode || "orchestrator";
+            color = 0x38bdf8;
+          } else if (evt.event_type === "agent_needs_input") {
+            fromId = agentNode || "orchestrator";
+            toId = "human";
+            color = 0xf59e0b;
+          } else if (evt.event_type === "draft_saved") {
+            fromId = agentNode || "orchestrator";
+            toId = "orchestrator";
+            color = 0x22c55e;
+          } else if (evt.event_type === "error") {
+            fromId = "orchestrator";
+            toId = "orchestrator";
+            color = 0xef4444;
+          }
+
+          const pathLabel = fromId === toId
+            ? NODE_LABELS[fromId]
+            : NODE_LABELS[fromId] + " -> " + NODE_LABELS[toId];
+          highlightPath(fromId, toId, color, "Path: " + pathLabel + " (" + evt.event_type + ")");
+        }
+
+        return { onEvent: onEvent };
+      })();
 
       function clearNode(node) {
         while (node.firstChild) {
@@ -455,12 +814,15 @@
         });
       }
 
-      function pushEvent(evt) {
+      function pushEvent(evt, animateGraph) {
         if (!evt || seenEventIds.has(evt.id)) return;
         seenEventIds.add(evt.id);
         events.push(evt);
         if (events.length > MAX_EVENTS) {
           events = events.slice(-MAX_EVENTS);
+        }
+        if (animateGraph !== false) {
+          graphController.onEvent(evt);
         }
         renderEvents();
       }
@@ -476,7 +838,12 @@
           renderPending(requests);
           renderRequests(requests);
           renderUsage(usageData.usage || []);
-          (evtData.events || []).forEach(pushEvent);
+          const loadedEvents = evtData.events || [];
+          const hadEvents = seenEventIds.size > 0;
+          loadedEvents.forEach(function (evt, idx) {
+            const shouldAnimate = hadEvents || idx === loadedEvents.length - 1;
+            pushEvent(evt, shouldAnimate);
+          });
         } catch (err) {
           submitStatusEl.textContent = "Refresh failed: " + err.message;
         }

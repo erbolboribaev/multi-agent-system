@@ -80,12 +80,15 @@ def test_dashboard_served_without_inner_html_and_loopback_enforced(tmp_path: Pat
     assert resp.status_code == 200
     html = resp.text
     assert "Multi-Agent Orchestrator" in html
+    assert "3D Agent Graph" in html
+    assert "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" in html
     assert "innerHTML" not in html
     assert "outerHTML" not in html
     assert "insertAdjacentHTML" not in html
     assert "document.write" not in html
     assert "textContent" in html
     assert resp.headers["x-content-type-options"] == "nosniff"
+    assert "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" in resp.headers["content-security-policy"]
 
     with pytest.raises(ValueError, match="non-loopback"):
         run_server(host="0.0.0.0")
