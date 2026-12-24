@@ -165,6 +165,13 @@ Initial router evaluation was run once via `evals/run.py` on **30 human-reviewed
 
 The sample is small, results vary between runs, and the 300-task target is not reached yet.
 
+### Hard set (50 tasks, single run)
+
+Typos, mixed languages, negations and vague references. task_type 45/50, side_effect 50/50,
+missing_input 46/50, exact match 43/50, p50 1055 ms, p95 1802 ms.
+Most sentences were AI-drafted and human-reviewed. Two labels were corrected after
+seeing model output, so treat these numbers as indicative.
+
 ## Safety Rules
 
 - **Drafts only**: Agents never send emails/messages, publish posts, schedule events, or delete files. Even when a human approves a request that was flagged with `side_effect` set to `send`, `publish`, or `delete`, the system only saves a local Markdown draft with `side_effect: none` and `draft: true`.
