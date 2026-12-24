@@ -3,7 +3,7 @@
 ## Current State
 - **Stages 1–2 (Done)**: Structured router, deterministic gate, SQLite-cached Groq/Gemini LLM client with fallback, CLI, four draft-only agents (`reply`, `post`, `plan`, `note`), append-only SQLite event store, non-overwriting Obsidian vault writer, loopback FastAPI server, and live dashboard (`static/dashboard.html`).
 - **Stage 3 (In Progress)**: Resumable eval runner (`evals/run.py`) and 30 human-reviewed tasks (`evals/tasks.jsonl`: 10 UZ, 10 RU, 10 EN).
-- **Tests**: `98 passed` (`FakeLLMClient` / `httpx.MockTransport`, no real API calls).
+- **Tests**: `99 passed` (`FakeLLMClient` / `httpx.MockTransport`, no real API calls).
 
 ## How to Run
 - **Tests**:
