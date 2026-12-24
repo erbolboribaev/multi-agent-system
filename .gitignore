@@ -5,4 +5,6 @@ data/
 *.db
 .pytest_cache/
 vault/
+evals/results*.jsonl
+evals/report*.json
 
