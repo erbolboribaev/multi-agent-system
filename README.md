@@ -6,7 +6,7 @@ A local personal orchestrator for Uzbek, Russian, and English requests. It class
 
 ## What Is Implemented
 
-This repository currently implements Stages 1 and 2 of [SPEC.md](SPEC.md):
+This repository currently implements Stages 1 and 2 of [SPEC.md](SPEC.md), plus an initial Stage 3 evaluation dataset and runner (`evals/`):
 
 - **Structured router (`app/router.py`)**: One JSON-mode LLM call producing a validated `Decision` (`task_type`, `urgency`, `action`, `side_effect`, `missing_input`, and per-field confidence scores). Strips outer Markdown code fences if returned, retries once bypassing cache on invalid JSON or validation error, and escalates on persistent failure or provider errors.
 - **Execution gate (`app/gate.py`)**: Escalates if the decision is missing, `side_effect` is not `"none"`, `missing_input` is `true`, `task_type` is `"other"`, or any confidence score is below `CONFIDENCE_THRESHOLD`. Otherwise marks the request for execution. No keyword matching is performed on `decision.action`.
@@ -60,6 +60,9 @@ app/
   schemas.py         Pydantic v2 models shared across modules
   store.py           Append-only SQLite event store
   vault.py           Non-overwriting Markdown draft writer
+evals/
+  run.py             Resumable Stage 3 evaluation runner
+  tasks.jsonl        30 human-reviewed evaluation tasks (10 UZ, 10 RU, 10 EN)
 static/
   dashboard.html     Single-file dashboard (vanilla JS + WebSocket)
 tests/               pytest suite using FakeLLMClient and httpx.MockTransport
@@ -145,6 +148,21 @@ All tests use `FakeLLMClient` or `httpx.MockTransport` and never call real LLM A
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
+## Evaluation
+
+Initial router evaluation was run once via `evals/run.py` on **30 human-reviewed tasks** (`evals/tasks.jsonl`: 10 UZ, 10 RU, 10 EN) using **Groq `openai/gpt-oss-20b`** (single run):
+
+| Metric | Result |
+| --- | --- |
+| `task_type` | 93.3% (28/30) |
+| `side_effect` | 100% (30/30) |
+| `missing_input` | 96.7% (29/30) |
+| Exact match | 90% (27/30) |
+| Latency p50 | 781 ms |
+| Latency p95 | 1072 ms |
+
+The sample is small, results vary between runs, and the 300-task target is not reached yet.
+
 ## Safety Rules
 
 - **Drafts only**: Agents never send emails/messages, publish posts, schedule events, or delete files. Even when a human approves a request that was flagged with `side_effect` set to `send`, `publish`, or `delete`, the system only saves a local Markdown draft with `side_effect: none` and `draft: true`.
@@ -158,7 +176,7 @@ All tests use `FakeLLMClient` or `httpx.MockTransport` and never call real LLM A
 ## Current Limitations
 
 - **Limited agent coverage**: Only `reply` (also used for `email` drafts), `post`, `plan`, and `note` have agents. Requests classified as `summarize`, `translate`, `research`, `code`, `schedule`, or `question` escalate as `unsupported_task_type:<type>`.
-- **Later stages not implemented**: The evaluation dataset/runner, local embedding hybrid router and calibration, DAG planner, critic agent, sandboxed code agent, and retraining from human decisions described in `SPEC.md` (Stages 3–5) are not implemented yet.
+- **Later stages not implemented**: Beyond the initial evaluation dataset and runner (`evals/`), the remaining items described in `SPEC.md` (Stages 3–5)—reaching the 300-task evaluation target, local embedding hybrid router and calibration, DAG planner, critic agent, sandboxed code agent, and retraining from human decisions—are not implemented yet.
 - **CLI scope**: `python -m app.cli` only runs Stage 1 routing, gating, and usage reporting; it does not run agents, save drafts to the vault, or write to `data/events.db`.
 - **Dashboard draft viewing**: The dashboard shows the saved draft file path rather than an inline Markdown viewer/editor.
 - **No dashboard authentication**: Access control relies on binding strictly to `127.0.0.1`.
